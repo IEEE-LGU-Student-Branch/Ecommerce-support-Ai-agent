@@ -86,3 +86,6 @@ An AI-powered email automation system that classifies incoming emails and automa
 ## 🤝 Contributing
 
 Feel free to fork this repository and improve the system.
+## 🖼️ Workflow Diagram
+<img width="1205" height="694" alt="image" src="https://github.com/user-attachments/assets/5ac4c2ef-8a26-4b1d-91fe-e7fbe4c0ab95" />
+
