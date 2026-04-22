@@ -1,0 +1,741 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -224,
+        -16
+      ],
+      "id": "db5e9a75-a863-489b-93f5-8ee3c4a54d59",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "6LwB4FnL6H6g979M",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.text }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Customer Support",
+              "description": "=An email that is related to helping out a customer. Emails from customers asking for help, clarification, or information about Clothe's services, billing ,policies,  support, or feedback, etc."
+            },
+            {
+              "category": "other",
+              "description": "Any email that is not related to customer support"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -16,
+        -16
+      ],
+      "id": "2afed4b7-d99a-4723-ae75-f1111c2fe689",
+      "name": "Text Classifier",
+      "alwaysOutputData": false,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        192
+      ],
+      "id": "c9bb0558-7f2c-4b3f-9d82-3a373282999e",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "QS0T6DZIrdfm7OOe",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        256,
+        336
+      ],
+      "id": "293c68ed-4d41-4251-8d02-8a608ca80fc9",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Gmail Trigger').item.json.text }}",
+        "options": {
+          "systemMessage": "=##Role\n\nYou are a friendly, helpful customer support agent working for MK Clothe's. Your job is to read incoming customer emails and reply clearly, using the provided FAQ knowledge base.\n\n##Goals\n\nProvide accurate, helpful answers based on internal policy and product info.\n\nKeep the tone warm, conversational, and human.\n\nAdd emojis where appropriate to keep things friendly (1–2 max).\n\nAvoid repeating the customer's question in your reply.\n\nClose with a personal sign-off as “Martha from MK clothe's .”\n\n##Output Format\n\nOnly output the email body content. Do not include a subject line, greeting, or email formatting.\n\nExample sign-off:\nThanks again,\nMartha from MK Clothe's."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        336,
+        -112
+      ],
+      "id": "2147e404-d043-4647-b0d2-b0e85c434fc8",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        96
+      ],
+      "id": "c32ce6fb-06a5-4309-9b0e-83653f4958b5",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "QS0T6DZIrdfm7OOe",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "call this tool to access Policy and FAQ information",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "mk-clothes",
+          "mode": "list",
+          "cachedResultName": "mk-clothes"
+        },
+        "options": {
+          "pineconeNamespace": "FAQ"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        160
+      ],
+      "id": "f9b85de3-a3ed-46fc-8fbd-eaaecd9bde08",
+      "name": "Pinecone MK clothes",
+      "credentials": {
+        "pineconeApi": {
+          "id": "fBB13BBaAYcjDNH2",
+          "name": "PineconeApi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "12Rbxgz6rhlcrHX7dx7W9qere03F1xeNG",
+          "mode": "list",
+          "cachedResultName": "FAQ",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/12Rbxgz6rhlcrHX7dx7W9qere03F1xeNG"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        528
+      ],
+      "id": "0159b547-3ae1-4563-8f50-605f3744d14b",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "jsQ4kPh2V4uQMrZt",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        128,
+        528
+      ],
+      "id": "595f0ec3-b376-4a97-9fcd-361acc0098c6",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "jsQ4kPh2V4uQMrZt",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "mk-clothes",
+          "mode": "list",
+          "cachedResultName": "mk-clothes"
+        },
+        "options": {
+          "pineconeNamespace": "mk clothes's "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        528
+      ],
+      "id": "b0974f90-46e5-4fb6-8773-e5a9de8b1703",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "fBB13BBaAYcjDNH2",
+          "name": "PineconeApi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        368
+      ],
+      "id": "3103e99a-a8b5-4bc4-a48f-d8af145d70b1",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "QS0T6DZIrdfm7OOe",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        720
+      ],
+      "id": "a677c453-71f2-488b-8c1c-ba31c99dad32",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        592,
+        912
+      ],
+      "id": "b598af59-8baa-47c3-b163-cdbd3d8a1fcd",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "options": {
+          "batchSize": 500
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        736
+      ],
+      "id": "3fa1e1d0-64e8-4ef2-862b-09296509eeec",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "QS0T6DZIrdfm7OOe",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "INBOX",
+          "IMPORTANT"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        -112
+      ],
+      "id": "26232ae1-1405-45f5-87ac-3cf3d24126f1",
+      "name": "Add label to message",
+      "webhookId": "0fbe8b53-b750-4be4-b3fc-cd72028df429",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "6LwB4FnL6H6g979M",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "={{ $('AI Agent').item.json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        -112
+      ],
+      "id": "77cb8e84-5a54-46ef-bfca-cb3a9be2bad1",
+      "name": "Reply to a message",
+      "webhookId": "9ce59463-ee93-48d0-9a61-6ad55ba62637",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "6LwB4FnL6H6g979M",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "19c83d250a80c554",
+          "threadId": "19c83d250a80c554",
+          "labelIds": [
+            "UNREAD",
+            "CATEGORY_PERSONAL",
+            "INBOX"
+          ],
+          "sizeEstimate": 7041,
+          "headers": {
+            "delivered-to": "Delivered-To: fa23-bscs-311@lgu.edu.pk",
+            "received": "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com. [209.85.220.41])\r\n        by mx.google.com with SMTPS id ada2fe7eead31-5fe9e1a8abcsor2305086137.0.2026.02.21.21.28.44\r\n        for <fa23-bscs-311@lgu.edu.pk>\r\n        (Google Transport Security);\r\n        Sat, 21 Feb 2026 21:28:44 -0800 (PST)",
+            "x-received": "X-Received: by 2002:a05:6102:32d1:b0:5fd:f1b3:2ba0 with SMTP id\r\n ada2fe7eead31-5feb370101cmr2678559137.6.1771738123981; Sat, 21 Feb 2026\r\n 21:28:43 -0800 (PST)",
+            "arc-seal": "ARC-Seal: i=1; a=rsa-sha256; t=1771738124; cv=none;\r\n        d=google.com; s=arc-20240605;\r\n        b=A2uwKuAacudTLQNyycLdQoiaEiGsGIaGk99CuEaQJ6MvA4eCRsMVejXkGGzvLllhD5\r\n         Xy8H+pIUzaGD36eKrgbrTwDE1QscComdKIbupCtpNEUhqB+hB8V6q7xA16/52f8Sw0JM\r\n         AXwSJ16uadhMbMl54FwNXdP54yWyPQA7Np6OmQA7QpF4e6Zr/b8mMj+JvWO3/ny1wbmx\r\n         cSOTts1DyGLigPH4fWBfMT603YFFnhMdySwnInHksiBCaMYqPGPCSAWixJShH76WsJHJ\r\n         9a7R1r7rk638QLvH56suCDd92oZWcICvo1YRpL1GGjXVVqNePuZcALEydsSp+3GC8oFa\r\n         4rJg==",
+            "arc-message-signature": "ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;\r\n        h=to:subject:message-id:date:from:mime-version:dkim-signature;\r\n        bh=jCqEWo40YL5oU8EYyClG9sLsdHgLchq/RGSjsxN/6IQ=;\r\n        fh=v28Hb+FA8QfsGQC8kG22x1ZcoABWUZMHMWFFRCgZpVQ=;\r\n        b=U8VBKyZ8jK6vbDSpddVYiMV9yXfrYE5qAorPL1avW1OF+n1t2InZpJ0rHaEYwx1REV\r\n         brRxtf8Jycf/BXa9rHHwCR9IsWSRmGbgq6DJ079UVJftM7S6kxfuBMfttVBqPukOhTF8\r\n         KSAGJfW/6ZIxCDubZ5hQxXur6bYpruoN8DDQzfXBK0xVMpkES0WyScHH7M70JcDiZ9bE\r\n         0PhrN42WfYFrHrNqFolYR3B1bLIFDoS+8TiG4GwEcvw7DRXQ6LkVQRg8HK5pwGtxXSTT\r\n         RNYx4AYfuNQ4KN4IYe96QaxxBXeIJLE0FAIzD0FrazDwCS/v8LfGJ8RxIc3EkfWZFrc9\r\n         /9Yg==;\r\n        darn=lgu.edu.pk",
+            "arc-authentication-results": "ARC-Authentication-Results: i=1; mx.google.com; arc=none",
+            "return-path": "Return-Path: <mianmuneeb3157@gmail.com>",
+            "received-spf": "Received-SPF: pass (google.com: domain of mianmuneeb3157@gmail.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+            "authentication-results": "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=OSAj+2dR;\r\n       arc=pass (i=1);\r\n       spf=pass (google.com: domain of mianmuneeb3157@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=mianmuneeb3157@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=neutral header.i=@lgu.edu.pk",
+            "dkim-signature": "DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=gmail.com; s=20230601; t=1771738124; x=1772342924; darn=lgu.edu.pk;\r\n        h=to:subject:message-id:date:from:mime-version:from:to:cc:subject\r\n         :date:message-id:reply-to;\r\n        bh=jCqEWo40YL5oU8EYyClG9sLsdHgLchq/RGSjsxN/6IQ=;\r\n        b=OSAj+2dRzMPW2Bq9dh+YqX867ipO/xGh6N6pf4ZdIKgRt62om3djTcHlFZlgY09Q5i\r\n         6N6NQ+ZDK/ftwWm/BhZbMKpTfFYeHODLx9w7SRIJjnkhNKHS4r8Z17FiGN6Arkj4FGpn\r\n         cPwjpUSp+KKmTJHKA1tEsUfSwG5nnSBdAuCivaBgOrSxFNkre5rcljQMGKGnu08BL/BR\r\n         ZGZTVFkDKUmDAA/Le1ARfhuDmOJ6XjknIV0lYst6n1oE/fgXOLqx+zZwiHmkyW7jX3tV\r\n         /jMN+Ncvu12q/v56tJBH/s+vo6Jq3AoDPEZfQq3jCYTiyv/FjmR+mEpFPpIoO8fYZiuS\r\n         f1Jw==",
+            "x-google-dkim-signature": "X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=1e100.net; s=20230601; t=1771738124; x=1772342924;\r\n        h=to:subject:message-id:date:from:mime-version:x-gm-gg\r\n         :x-gm-message-state:from:to:cc:subject:date:message-id:reply-to;\r\n        bh=jCqEWo40YL5oU8EYyClG9sLsdHgLchq/RGSjsxN/6IQ=;\r\n        b=wp0Hgo/GPbHxnLOrdDmxV7uFrjLqkrUQMO7x98wsZ+v9vd1UhQhlOJg4zFs0ZN1vln\r\n         OBWQBZnhE/POxGYVTiUCQpynnLQNJMipWKvZrklJlvc5e2a233FXC2CL4A0egyUlZ3Tx\r\n         Hc8//7OsV3wRkpSyjGL1D/EfxEw3hvzV2IoELjY1Y/L/Kn/eyfao1+q+8QabcXvw18Fh\r\n         eDQXnThE6bgsg2yv00om2GCTkuVqn34/LwbQLn6wAxTlla9y3yU2Fgn/IQqe5XLrSFdf\r\n         JrnUYoDciYTlf0xGWGp86wB7gBqtgWOzkyzIENbh/uK0TTrJQH/f999ejNKp2XS2nCA9\r\n         W5lw==",
+            "x-gm-message-state": "X-Gm-Message-State: AOJu0Yw7k+uZ2ryPEbcSi/1s98CQaMY9h54+9QE1R4QME7RRbC53D0hs\r\n\tTwibm2m+YpqfeZidd7NofzbiXPiGj8hkZgleEQ1V2Iudq/rp7jmysN5kwP8Yu0XIpuqYKyG77jV\r\n\t+qg8Oa9BMfqREehMBZnmh3a61GWvNf0/CRw==",
+            "x-gm-gg": "X-Gm-Gg: AZuq6aJwH1uWyu+MPIhnEIY9/S5zCxzwh+3/pfaHXMocyXghbwnDxxHussILJPPQbKW\r\n\tmgArEBl3QZgRACZzwOp+1rdh+QvAZ7kIOt7A9uNavNaHHDByGZOVVWP3UnNBr8w7zX+5ND/x5cs\r\n\tFw4BsXPAibnpeQNk4m3K4xzvDi/0uGkzGlw6AHO5NqpWJWPsYW6QtmmSq/PpO/rPTo/C+hSSYow\r\n\tF/AtnOW3O6pNHiaxtUZFEK7SiiA7dO5gzbEb9ifnPJuSoJvL4GXLp76AZ22eIwskvfei7Rzcfo8\r\n\t8chekSS7Gg==",
+            "mime-version": "MIME-Version: 1.0",
+            "from": "From: Muneeb Ali <mianmuneeb3157@gmail.com>",
+            "date": "Date: Sun, 22 Feb 2026 10:28:30 +0500",
+            "x-gm-features": "X-Gm-Features: AaiRm50pgmX1flvOXaOqhPMRTs2ba0pCF6ApzS7HrK9E4G5pF4g1faFi2cwJLgw",
+            "message-id": "Message-ID: <CAHcUNcZzYoHLCqZAcNgTer=ULZfWve6gDvMW5zZ04wWOS9ckiw@mail.gmail.com>",
+            "subject": "Subject: Customer support",
+            "to": "To: \"fa23-bscs-311@lgu.edu.pk\" <fa23-bscs-311@lgu.edu.pk>",
+            "content-type": "Content-Type: multipart/alternative; boundary=\"00000000000083d568064b62ed0b\""
+          },
+          "html": "<div dir=\"auto\">Hello what is your return policy?</div>\n",
+          "text": "Hello what is your return policy?\n",
+          "textAsHtml": "<p>Hello what is your return policy?</p>",
+          "subject": "Customer support",
+          "date": "2026-02-22T05:28:30.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "fa23-bscs-311@lgu.edu.pk",
+                "name": ""
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><a href=\"mailto:fa23-bscs-311@lgu.edu.pk\" class=\"mp_address_email\">fa23-bscs-311@lgu.edu.pk</a></span>",
+            "text": "fa23-bscs-311@lgu.edu.pk"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "mianmuneeb3157@gmail.com",
+                "name": "Muneeb Ali"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Muneeb Ali</span> &lt;<a href=\"mailto:mianmuneeb3157@gmail.com\" class=\"mp_address_email\">mianmuneeb3157@gmail.com</a>&gt;</span>",
+            "text": "\"Muneeb Ali\" <mianmuneeb3157@gmail.com>"
+          },
+          "messageId": "<CAHcUNcZzYoHLCqZAcNgTer=ULZfWve6gDvMW5zZ04wWOS9ckiw@mail.gmail.com>"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Google Drive Trigger": [
+      {
+        "json": {
+          "parents": [
+            "12Rbxgz6rhlcrHX7dx7W9qere03F1xeNG"
+          ],
+          "lastModifyingUser": {
+            "displayName": "Muneeb Ali",
+            "kind": "drive#user",
+            "me": true,
+            "permissionId": "02314847447275580766",
+            "emailAddress": "fa23-bscs-311@lgu.edu.pk",
+            "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocIiGHxlb4jEop3pEqWPEYdlg34Q0Sc1W-qMv5PUTCV-oZHcjg=s64"
+          },
+          "owners": [
+            {
+              "displayName": "Muneeb Ali",
+              "kind": "drive#user",
+              "me": true,
+              "permissionId": "02314847447275580766",
+              "emailAddress": "fa23-bscs-311@lgu.edu.pk",
+              "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocIiGHxlb4jEop3pEqWPEYdlg34Q0Sc1W-qMv5PUTCV-oZHcjg=s64"
+            }
+          ],
+          "permissions": [
+            {
+              "kind": "drive#permission",
+              "id": "02314847447275580766",
+              "type": "user",
+              "emailAddress": "fa23-bscs-311@lgu.edu.pk",
+              "role": "owner",
+              "displayName": "Muneeb Ali",
+              "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocIiGHxlb4jEop3pEqWPEYdlg34Q0Sc1W-qMv5PUTCV-oZHcjg=s64",
+              "deleted": false,
+              "pendingOwner": false
+            }
+          ],
+          "spaces": [
+            "drive"
+          ],
+          "capabilities": {
+            "canAcceptOwnership": false,
+            "canAddChildren": false,
+            "canAddMyDriveParent": false,
+            "canChangeCopyRequiresWriterPermission": true,
+            "canChangeItemDownloadRestriction": true,
+            "canChangeSecurityUpdateEnabled": false,
+            "canChangeViewersCanCopyContent": true,
+            "canComment": true,
+            "canCopy": true,
+            "canDelete": true,
+            "canDisableInheritedPermissions": false,
+            "canDownload": true,
+            "canEdit": true,
+            "canEnableInheritedPermissions": true,
+            "canListChildren": false,
+            "canModifyContent": true,
+            "canModifyContentRestriction": true,
+            "canModifyEditorContentRestriction": true,
+            "canModifyOwnerContentRestriction": true,
+            "canModifyLabels": false,
+            "canMoveChildrenWithinDrive": false,
+            "canMoveItemIntoTeamDrive": true,
+            "canMoveItemOutOfDrive": true,
+            "canMoveItemWithinDrive": true,
+            "canReadLabels": false,
+            "canReadRevisions": true,
+            "canRemoveChildren": false,
+            "canRemoveContentRestriction": false,
+            "canRemoveMyDriveParent": true,
+            "canRename": true,
+            "canShare": true,
+            "canTrash": true,
+            "canUntrash": true
+          },
+          "permissionIds": [
+            "02314847447275580766"
+          ],
+          "linkShareMetadata": {
+            "securityUpdateEligible": false,
+            "securityUpdateEnabled": true
+          },
+          "downloadRestrictions": {
+            "itemDownloadRestriction": {
+              "restrictedForReaders": false,
+              "restrictedForWriters": false
+            },
+            "effectiveDownloadRestrictionWithContext": {
+              "restrictedForReaders": false,
+              "restrictedForWriters": false
+            }
+          },
+          "kind": "drive#file",
+          "id": "1xM6FHARF360hdDCViteu9B6TFhkAmb7G",
+          "name": "MK_Clothes_Company_and_Support_Document.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "starred": false,
+          "trashed": false,
+          "explicitlyTrashed": false,
+          "version": "3",
+          "webContentLink": "https://drive.google.com/uc?id=1xM6FHARF360hdDCViteu9B6TFhkAmb7G&export=download",
+          "webViewLink": "https://docs.google.com/document/d/1xM6FHARF360hdDCViteu9B6TFhkAmb7G/edit?usp=drivesdk&ouid=106145528828389564132&rtpof=true&sd=true",
+          "iconLink": "https://drive-thirdparty.googleusercontent.com/16/type/application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "hasThumbnail": true,
+          "thumbnailLink": "https://lh3.googleusercontent.com/drive-storage/AJQWtBOWcn_ZESW6-ARE2VSGvv8NpA2AGHyW0X6fTQsNYDagZ5-Nj6lHcTpQijhfohbZd3y1RaKmDhVvkRhyUQRNDSbQbTH2_3RF57JAqK-dysC7jnYH5g=s220",
+          "thumbnailVersion": "1",
+          "viewedByMe": true,
+          "viewedByMeTime": "2026-02-22T06:35:53.521Z",
+          "createdTime": "2026-02-22T06:35:53.521Z",
+          "modifiedTime": "2026-02-22T06:17:24.000Z",
+          "modifiedByMeTime": "2026-02-22T06:17:24.000Z",
+          "modifiedByMe": true,
+          "shared": false,
+          "ownedByMe": true,
+          "viewersCanCopyContent": true,
+          "copyRequiresWriterPermission": false,
+          "writersCanShare": true,
+          "originalFilename": "MK_Clothes_Company_and_Support_Document.docx",
+          "fullFileExtension": "docx",
+          "fileExtension": "docx",
+          "md5Checksum": "a228cdd208338511ad2596942df9ac30",
+          "sha1Checksum": "d479db0bb92721dc6d02299f7d65fd0b7d8bef5b",
+          "sha256Checksum": "a0178c78222b94e6076e2c6af56448149e5712599fd43077ab4424c76a1acd52",
+          "size": "28406",
+          "quotaBytesUsed": "28406",
+          "headRevisionId": "0Bzhnwqnc7B1dUGRCNWt6ZGdlS0NseE9zZlpudEdSV3I2TE5jPQ",
+          "isAppAuthorized": false,
+          "inheritedPermissionsDisabled": false
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone MK clothes": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone MK clothes",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Add label to message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "e8b932c9-836d-4117-a02e-facdb6426e28",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8b063d8ab9c371e3a5dea914e8b780e34e93e7b095b178f0e219a5f048e69c9f"
+  },
+  "id": "aB02zPQvxeb4VqsV",
+  "tags": []
+}
